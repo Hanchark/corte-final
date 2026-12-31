@@ -237,6 +237,13 @@ class MainActivity : ComponentActivity() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun checkForUpdate() {
+            runOnUiThread {
+                val ver = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.3.5"
+                AppUpdater.checkAndPrompt(this@MainActivity, "corte-final", "Corte Final", ver)
+            }
+        }
+        @JavascriptInterface
         fun loadData(): String = readStore()
 
         @JavascriptInterface
