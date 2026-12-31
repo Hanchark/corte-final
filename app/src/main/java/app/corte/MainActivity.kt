@@ -243,6 +243,23 @@ class MainActivity : ComponentActivity() {
                 AppUpdater.checkAndPrompt(this@MainActivity, "corte-final", "Corte Final", ver)
             }
         }
+        /** Sininho de novidades: estado atual {version, notes, date, installed, newer, badge}. */
+        @JavascriptInterface
+        fun newsState(): String = newsJson()
+
+        /** Busca a última Release se a última consulta tiver mais de 6 horas; avisa a página com window.corteNewsUpdated(). */
+        @JavascriptInterface
+        fun newsRefresh() {
+            NewsBell.refreshIfDue(this@MainActivity, "corte-final") {
+                if (!isDestroyed) webView.evaluateJavascript("window.corteNewsUpdated && window.corteNewsUpdated()", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun newsMarkSeen() {
+            NewsBell.markSeen(this@MainActivity)
+        }
+
         @JavascriptInterface
         fun loadData(): String = readStore()
 
@@ -348,4 +365,19 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+}
+
+private fun MainActivity.newsJson(): String {
+    val installed = NewsBell.installedVersion(this, "1.3.6")
+    val rel = NewsBell.cached(this)
+    val o = org.json.JSONObject()
+    o.put("installed", installed)
+    if (rel != null) {
+        o.put("version", rel.version)
+        o.put("notes", NewsBell.plainNotes(rel.notes))
+        o.put("date", NewsBell.formatDate(rel.publishedAt))
+        o.put("newer", NewsBell.isNewer(rel.version, installed))
+    }
+    o.put("badge", NewsBell.badge(this, installed))
+    return o.toString()
 }
