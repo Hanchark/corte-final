@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Corte — Calculadora de Pliegos</title>
+<style>
+:root {
+  --bg: #0f0e0c;
+  --surface: #1a1814;
+  --surface-2: #242018;
+  --border: #3a342c;
+  --text: #f3eee4;
+  --muted: #a89f92;
+  --accent: #d23b2a;
+  --accent-soft: #e85a4a;
+  --gold: #c4a574;
+  --paper: #f7f2e9;
+  --piece: #d23b2a;
+  --waste: #3a342c;
+  --success: #4ade80;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+  padding: 20px;
+  padding-bottom: 40px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+h1 {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--text), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 1rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.preset {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preset:hover, .preset.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+input[type="number"] {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.qty-row {
+  margin-top: 8px;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.stat {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+
+.stat .value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat .label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.stat.good .value { color: var(--success); }
+
+.visual-wrap {
+  margin-top: 16px;
+}
+
+.sheet-container {
+  background: #1e1c18;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 320px;
+  position: relative;
+  overflow: hidden;
+}
+
+.sheet {
+  background: var(--paper);
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.piece {
+  position: absolute;
+  background: var(--piece);
+  border: 1px solid rgba(0,0,0,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+
+.waste-label {
+  position: absolute;
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.orientation-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.orient-btn {
+  flex: 1;
+  padding: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.orient-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 12px;
+  text-align: center;
+}
+
+.margin-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.margin-btn {
+  flex: 1;
+  min-width: 70px;
+  padding: 8px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.margin-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #0f0e0c;
+}
+
+.waste-area {
+  position: absolute;
+  background: rgba(58, 52, 44, 0.6);
+  border: 1px dashed #a89f92;
+  pointer-events: none;
+}
+
+.margin-label {
+  position: absolute;
+  background: rgba(15, 14, 12, 0.75);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Corte</h1>
+    <p class="subtitle">Calculadora de aproveitamento de pliegos</p>
+  </header>
+
+  <div class="grid">
+    <!-- Inputs -->
+    <div class="card">
+      <h2>📐 Pliego (folha mãe)</h2>
+      <div class="presets" id="presets">
+        <button class="preset" data-w="66" data-h="96">66 × 96</button>
+        <button class="preset" data-w="76" data-h="112">76 × 112</button>
+        <button class="preset active" data-w="77" data-h="113">77 × 113</button>
+        <button class="preset" data-w="64" data-h="88">64 × 88</button>
+        <button class="preset" data-w="70" data-h="100">70 × 100</button>
+      </div>
+      <div class="inputs">
+        <div>
+          <label>Largura (cm)</label>
+          <input type="number" id="paperW" value="77" min="1" step="0.1">
+        </div>
+        <div>
+          <label>Altura (cm)</label>
+          <input type="number" id="paperH" value="113" min="1" step="0.1">
+        </div>
+      </div>
+
+      <h2 style="margin-top: 20px;">✂️ Corte final</h2>
+      <div class="inputs">
+        <div>
+          <label>Largura (cm)</label>
+          <input type="number" id="pieceW" value="36" min="1" step="0.1">
+        </div>
+        <div>
+          <label>Altura (cm)</label>
+          <input type="number" id="pieceH" value="62" min="1" step="0.1">
+        </div>
+      </div>
+
+      <div class="qty-row">
+        <label>Quantidade desejada (opcional)</label>
+        <input type="number" id="qty" placeholder="ex: 100" min="1">
+      </div>
+
+      <h2 style="margin-top: 20px;">🎯 Preferência de margem (saída do papel)</h2>
+      <div class="margin-options" id="marginOptions">
+        <button class="margin-btn active" data-side="none">Sem preferência</button>
+        <button class="margin-btn" data-side="top">Topo</button>
+        <button class="margin-btn" data-side="bottom">Fundo</button>
+        <button class="margin-btn" data-side="left">Esquerda</button>
+        <button class="margin-btn" data-side="right">Direita</button>
+      </div>
+      <p class="note" style="margin-top: 4px; text-align: left;">Marque o lado da saída do papel pra priorizar layouts com mais margem ali (evita decalque).</p>
+    </div>
+
+    <!-- Results + Visual -->
+    <div class="card">
+      <h2>📊 Resultado</h2>
+      <div class="orientation-toggle">
+        <button class="orient-btn active" id="btnMax">Máximo</button>
+        <button class="orient-btn" id="btnHoriz">Horizontal</button>
+        <button class="orient-btn" id="btnVert">Vertical</button>
+      </div>
+
+      <div class="results" id="results">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="visual-wrap">
+        <div class="sheet-container">
+          <div class="sheet" id="sheet"></div>
+        </div>
+      </div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const paperW = document.getElementById('paperW');
+const paperH = document.getElementById('paperH');
+const pieceW = document.getElementById('pieceW');
+const pieceH = document.getElementById('pieceH');
+const qtyInput = document.getElementById('qty');
+const resultsEl = document.getElementById('results');
+const sheetEl = document.getElementById('sheet');
+const noteEl = document.getElementById('note');
+const presets = document.querySelectorAll('.preset');
+const btnMax = document.getElementById('btnMax');
+const btnHoriz = document.getElementById('btnHoriz');
+const btnVert = document.getElementById('btnVert');
+
+const marginBtns = document.querySelectorAll('.margin-btn');
+let preferredSide = 'none';
+
+marginBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    marginBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    preferredSide = btn.dataset.side;
+    calculate();
+  });
+});
+
+function setPreset(w, h, btn) {
+  paperW.value = w;
+  paperH.value = h;
+  presets.forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  calculate();
+}
+
+presets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    setPreset(btn.dataset.w, btn.dataset.h, btn);
+  });
+});
+
+[paperW, paperH, pieceW, pieceH, qtyInput].forEach(el => {
+  el.addEventListener('input', calculate);
+});
+
+function setMode(m) {
+  mode = m;
+  [btnMax, btnHoriz, btnVert].forEach(b => b.classList.remove('active'));
+  if (m === 'max') btnMax.classList.add('active');
+  if (m === 'horiz') btnHoriz.classList.add('active');
+  if (m === 'vert') btnVert.classList.add('active');
+  calculate();
+}
+
+btnMax.onclick = () => setMode('max');
+btnHoriz.onclick = () => setMode('horiz');
+btnVert.onclick = () => setMode('vert');
+
+function calcFit(pw, ph, cw, ch) {
+  const nW = Math.floor(pw / cw);
+  const nH = Math.floor(ph / ch);
+  const total = nW * nH;
+  const usedW = nW * cw;
+  const usedH = nH * ch;
+  const wasteW = pw - usedW;
+  const wasteH = ph - usedH;
+  const areaUsed = total * cw * ch;
+  const areaPaper = pw * ph;
+  const perc = areaPaper > 0 ? (areaUsed / areaPaper) * 100 : 0;
+  return { nW, nH, total, wasteW, wasteH, perc, usedW, usedH, cw, ch };
+}
+
+function calculate() {
+  const pw = parseFloat(paperW.value) || 0;
+  const ph = parseFloat(paperH.value) || 0;
+  const cw = parseFloat(pieceW.value) || 0;
+  const ch = parseFloat(pieceH.value) || 0;
+  const qty = parseInt(qtyInput.value) || 0;
+
+  if (pw <= 0 || ph <= 0 || cw <= 0 || ch <= 0) {
+    resultsEl.innerHTML = '<div class="stat"><div class="value">—</div><div class="label">Preencha as medidas</div></div>';
+    sheetEl.innerHTML = '';
+    sheetEl.style.width = '0';
+    sheetEl.style.height = '0';
+    noteEl.textContent = '';
+    return;
+  }
+
+  const fit1 = calcFit(pw, ph, cw, ch);       // normal (cw along width)
+  const fit2 = calcFit(pw, ph, ch, cw);       // rotated (ch along width)
+
+  let best, other, isRotated;
+  if (mode === 'horiz') {
+    best = fit1;
+    other = fit2;
+    isRotated = false;
+  } else if (mode === 'vert') {
+    best = fit2;
+    other = fit1;
+    isRotated = true;
+  } else {
+    // max, but with margin preference if set
+    const score = (fit, rotated) => {
+      let s = fit.total * 1000;
+      if (preferredSide !== 'none') {
+        // Prefer larger margin on preferred side
+        if (preferredSide === 'right' || preferredSide === 'left') {
+          s += fit.wasteW * 10;
+        } else {
+          s += fit.wasteH * 10;
+        }
+      }
+      return s;
+    };
+    if (score(fit1, false) >= score(fit2, true)) {
+      best = fit1;
+      other = fit2;
+      isRotated = false;
+    } else {
+      best = fit2;
+      other = fit1;
+      isRotated = true;
+    }
+  }
+
+  const sheets = qty > 0 && best.total > 0 ? Math.ceil(qty / best.total) : null;
+
+  // Results
+  let html = `
+    <div class="stat good">
+      <div class="value">${best.total}</div>
+      <div class="label">peças / pliego</div>
+    </div>
+    <div class="stat">
+      <div class="value">${best.perc.toFixed(1)}%</div>
+      <div class="label">aproveitamento</div>
+    </div>
+    <div class="stat">
+      <div class="value">${best.nW} × ${best.nH}</div>
+      <div class="label">layout</div>
+    </div>
+  `;
+
+  if (sheets !== null) {
+    html += `
+      <div class="stat">
+        <div class="value">${sheets}</div>
+        <div class="label">pliegos necessários</div>
+      </div>
+    `;
+  }
+
+  resultsEl.innerHTML = html;
+
+  // Note
+  const pieceLabel = isRotated ? `${ch} × ${cw}` : `${cw} × ${ch}`;
+  noteEl.innerHTML = `
+    Orientação: <strong>${pieceLabel}</strong> 
+    ${best.total > other.total ? '<span class="best-badge">MELHOR</span>' : ''}
+    · Sobra: ${best.wasteW.toFixed(1)} × ${best.wasteH.toFixed(1)} cm
+  `;
+
+  // Visual
+  drawSheet(pw, ph, best, isRotated);
+}
+
+function drawSheet(pw, ph, fit, isRotated) {
+  const maxDisplay = 280; // px
+  const scale = Math.min(maxDisplay / pw, maxDisplay / ph);
+  const displayW = pw * scale;
+  const displayH = ph * scale;
+
+  sheetEl.style.width = displayW + 'px';
+  sheetEl.style.height = displayH + 'px';
+  sheetEl.innerHTML = '';
+
+  const pieceDisplayW = fit.cw * scale;
+  const pieceDisplayH = fit.ch * scale;
+
+  // Draw pieces
+  for (let y = 0; y < fit.nH; y++) {
+    for (let x = 0; x < fit.nW; x++) {
+      const div = document.createElement('div');
+      div.className = 'piece';
+      div.style.left = (x * pieceDisplayW) + 'px';
+      div.style.top = (y * pieceDisplayH) + 'px';
+      div.style.width = pieceDisplayW + 'px';
+      div.style.height = pieceDisplayH + 'px';
+      div.textContent = (x + y * fit.nW + 1);
+      sheetEl.appendChild(div);
+    }
+  }
+
+  // Draw waste areas (right and bottom, as pieces are packed top-left)
+  if (fit.wasteW > 0.1) {
+    const wasteRight = document.createElement('div');
+    wasteRight.className = 'waste-area';
+    wasteRight.style.left = (fit.usedW * scale) + 'px';
+    wasteRight.style.top = '0';
+    wasteRight.style.width = (fit.wasteW * scale) + 'px';
+    wasteRight.style.height = displayH + 'px';
+    sheetEl.appendChild(wasteRight);
+
+    const labelR = document.createElement('div');
+    labelR.className = 'margin-label';
+    labelR.style.left = (fit.usedW * scale + 4) + 'px';
+    labelR.style.top = '8px';
+    labelR.textContent = `Sobra ${fit.wasteW.toFixed(1)}cm`;
+    sheetEl.appendChild(labelR);
+  }
+
+  if (fit.wasteH > 0.1) {
+    const wasteBottom = document.createElement('div');
+    wasteBottom.className = 'waste-area';
+    wasteBottom.style.left = '0';
+    wasteBottom.style.top = (fit.usedH * scale) + 'px';
+    wasteBottom.style.width = (fit.usedW * scale) + 'px';
+    wasteBottom.style.height = (fit.wasteH * scale) + 'px';
+    sheetEl.appendChild(wasteBottom);
+
+    const labelB = document.createElement('div');
+    labelB.className = 'margin-label';
+    labelB.style.left = '8px';
+    labelB.style.top = (fit.usedH * scale + 4) + 'px';
+    labelB.textContent = `Sobra ${fit.wasteH.toFixed(1)}cm`;
+    sheetEl.appendChild(labelB);
+  }
+}
+
+// Initial
+calculate();
+</script>
+</body>
+</html>
